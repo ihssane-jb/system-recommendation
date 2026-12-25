@@ -1,0 +1,79 @@
+{
+  "interactions": [
+    {
+      "user": "alice@exemple.fr",
+      "resource_id": "video-1",
+      "event_type": "view",
+      "occurred_at": "2026-12-01T09:00:00Z",
+      "from_seconds": 0,
+      "to_seconds": 560
+    },
+    {
+      "user": "alice@exemple.fr",
+      "resource_id": "video-2",
+      "event_type": "view",
+      "occurred_at": "2026-12-02T09:00:00Z",
+      "from_seconds": 0,
+      "to_seconds": 400
+    },
+    {
+      "user": "alice@exemple.fr",
+      "resource_id": "video-1",
+      "event_type": "favorite",
+      "occurred_at": "2026-12-01T09:12:00Z",
+      "value": true
+    },
+    {
+      "user": "bruno@exemple.fr",
+      "resource_id": "video-1",
+      "event_type": "view",
+      "occurred_at": "2026-12-03T14:00:00Z",
+      "from_seconds": 0,
+      "to_seconds": 300
+    },
+    {
+      "user": "bruno@exemple.fr",
+      "resource_id": "video-1",
+      "event_type": "seek",
+      "occurred_at": "2026-12-03T14:05:00Z",
+      "position_seconds": 240,
+      "from_seconds": 300,
+      "to_seconds": 240
+    },
+    {
+      "user": "bruno@exemple.fr",
+      "resource_id": "video-1",
+      "event_type": "view",
+      "occurred_at": "2026-12-03T14:05:01Z",
+      "from_seconds": 240,
+      "to_seconds": 300
+    },
+    {
+      "user": "bruno@exemple.fr",
+      "resource_id": "file-1",
+      "event_type": "resource_download",
+      "occurred_at": "2026-12-03T14:20:00Z"
+    },
+    {
+      "user": "chloe@exemple.fr",
+      "resource_id": "video-2",
+      "event_type": "view",
+      "occurred_at": "2026-12-04T18:30:00Z",
+      "from_seconds": 0,
+      "to_seconds": 620
+    },
+    {
+      "user": "chloe@exemple.fr",
+      "resource_id": "file-1",
+      "event_type": "resource_download",
+      "occurred_at": "2026-12-04T18:45:00Z"
+    },
+    {
+      "user": "chloe@exemple.fr",
+      "resource_id": "file-1",
+      "event_type": "useful",
+      "occurred_at": "2026-12-04T18:50:00Z",
+      "value": true
+    }
+  ]
+}
