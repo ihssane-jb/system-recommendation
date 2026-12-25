@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { api, setToken, type Progress, type Resource } from './api'
+import { api, ApiError, hasToken, setToken, type Progress, type Resource } from './api'
 import { VideoPlayer } from './VideoPlayer'
 import { YouTubePlayer } from './YouTubePlayer'
 import './style.css'
@@ -13,6 +13,7 @@ type Selection = { resource: Resource; sessionId: string; progress: Progress; fe
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [error, setError] = useState('')
+  const [restoring, setRestoring] = useState(hasToken)
   const [busy, setBusy] = useState(false)
   const [items, setItems] = useState<Resource[]>([])
   const [recommendations, setRecommendations] = useState<Resource[]>([])
@@ -29,6 +30,15 @@ function App() {
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
 
+  function signIn(me: User) { setUser(me); setInterests(me.interests.join(', ')); setLevel(me.level) }
+  // Après un rechargement, reprendre la session de l’onglet.
+  useEffect(() => {
+    if (!hasToken()) return
+    api<User>('/me').then(signIn).catch(e => {
+      if (e instanceof ApiError && e.status === 401) { setToken(''); setError('Session expirée : reconnectez-vous.') }
+      else setError('Serveur injoignable : rechargez la page dans un instant.')
+    }).finally(() => setRestoring(false))
+  }, [])
   useEffect(() => {
     if (!user) return
     let active = true
@@ -60,7 +70,7 @@ function App() {
     try {
       const auth = await api('/auth/login', { method: 'POST', body: JSON.stringify(Object.fromEntries(data)) })
       setToken(auth.access_token)
-      const me = await api<User>('/me'); setUser(me); setInterests(me.interests.join(', ')); setLevel(me.level)
+      signIn(await api<User>('/me'))
     } catch (e) { setToken(''); setError((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -92,7 +102,7 @@ function App() {
   return <div className="app"><aside><a href="/" className="brand"><span>l.</span>learning lab</a><p className="nav-label">VOTRE ESPACE</p>{user?.role === 'admin' && <button className="secondary" onClick={() => { setAdminView(!adminView); setSelection(null); setRevision(r => r + 1) }}>{adminView ? 'Retour apprenant' : 'Administration'}</button>}<a href="#catalogue" className="nav-item">▦ &nbsp; Explorer</a><div className="aside-note"><span>LE LABORATOIRE</span><p>Apprendre.<br/>Observer.<br/>Expérimenter.</p><small>Un terrain d’exploration des systèmes de recommandation.</small></div><small className="version">PILOTE · VERSION 0.5</small></aside>
     <main><header><span>Espace d’apprentissage <span className="muted">/ Explorer</span></span>{user && <button className="text-button" onClick={() => void logout()}>Déconnexion</button>}</header>
       {error && <div role="alert" className="alert">{error} <button onClick={() => setError('')} aria-label="Fermer l’erreur">×</button></div>}
-      {!user ? <section className="login"><span className="eyebrow">BIENVENUE AU LAB</span><h1>Votre prochaine<br/>découverte commence ici.</h1><p>Connectez-vous pour explorer les ressources et retrouver votre progression.</p><form onSubmit={login}><label>Adresse e-mail<input name="email" type="email" autoComplete="username" required /></label><label>Mot de passe<input name="password" type="password" autoComplete="current-password" required /></label><button className="primary" disabled={busy}>{busy ? 'Connexion…' : 'Entrer dans le laboratoire →'}</button></form><p className="privacy">Pilote pédagogique : les actions de lecture, pauses, déplacements et portions visionnées sont enregistrés pour expérimenter les recommandations. Ils ne mesurent pas votre compréhension. Les identifiants du pilote sont fournis par votre enseignant.</p></section> : <>
+      {restoring ? <p role="status">Reprise de votre session…</p> : !user ? <section className="login"><span className="eyebrow">BIENVENUE AU LAB</span><h1>Votre prochaine<br/>découverte commence ici.</h1><p>Connectez-vous pour explorer les ressources et retrouver votre progression.</p><form onSubmit={login}><label>Adresse e-mail<input name="email" type="email" autoComplete="username" required /></label><label>Mot de passe<input name="password" type="password" autoComplete="current-password" required /></label><button className="primary" disabled={busy}>{busy ? 'Connexion…' : 'Entrer dans le laboratoire →'}</button></form><p className="privacy">Pilote pédagogique : les actions de lecture, pauses, déplacements et portions visionnées sont enregistrés pour expérimenter les recommandations. Ils ne mesurent pas votre compréhension. Les identifiants du pilote sont fournis par votre enseignant.</p></section> : <>
       <div hidden={adminView}>{/* Keep learner view mounted; refresh after admin changes. */}<section className="hero"><span className="eyebrow">LA CURIOSITÉ COMME POINT DE DÉPART</span><h1>Un peu plus loin,<br/><em>à chaque découverte.</em></h1><p>Explorez les ressources, avancez à votre rythme et construisez votre parcours.</p><div className="hero-badge">↗<span>VOTRE PARCOURS<br/><strong>À vous de l’explorer</strong></span></div></section>
       <section className="profile"><div><h2>Vos centres d’intérêt</h2><p>Quelques mots pour orienter vos recommandations.</p></div><form onSubmit={async e => { e.preventDefault(); setError(''); setNotice(''); try { const result = await api('/me/profile', { method: 'PATCH', body: JSON.stringify({ interests: interests.split(',').map(s => s.trim()).filter(Boolean), level }) }); setUser({ ...user, interests: result.interests, level: result.level }); setNotice('Profil enregistré') } catch (e) { setError((e as Error).message) } }}><input aria-label="Centres d’intérêt séparés par des virgules" placeholder="vidéo, recommandation, évaluation…" value={interests} onChange={e => setInterests(e.target.value)}/><select aria-label="Votre niveau" value={level} onChange={e => setLevel(e.target.value)}><option value="">Niveau non précisé</option><option>Débutant</option><option>Intermédiaire</option><option>Avancé</option></select><button className="secondary">Enregistrer</button></form>{notice && <small role="status">{notice}</small>}</section>
       {selection && <section className="detail" id="lecture"><button className="text-button" onClick={() => { setSelection(null); window.setTimeout(() => setRevision(r => r + 1), 600) /* laisser partir les dernières interactions */ }}>← Fermer la ressource</button><h2>{selection.resource.title}</h2><p className="resource-description">{selection.resource.description}</p>{selection.resource.youtube_id ? <YouTubePlayer key={selection.sessionId} resource={selection.resource} sessionId={selection.sessionId} initial={selection.progress} onProgress={progress => setSelection(previous => previous?.sessionId === selection.sessionId ? { ...previous, progress } : previous)} /> : selection.resource.kind === 'video' ? <VideoPlayer key={selection.sessionId} resource={selection.resource} sessionId={selection.sessionId} initial={selection.progress} onProgress={progress => setSelection(previous => previous?.sessionId === selection.sessionId ? { ...previous, progress } : previous)} /> : <a className="primary file-link" href={selection.resource.url} target="_blank" rel="noreferrer" onClick={() => { void api('/events/batch', { method: 'POST', body: JSON.stringify({ events: [{ schema_version: 1, event_id: crypto.randomUUID(), session_id: selection.sessionId, sequence: 1, resource_id: selection.resource.id, event_type: 'resource_download', occurred_at: new Date().toISOString(), position_seconds: 0, payload: {} }] }) }).catch(e => setError(e.message)) }}>Ouvrir le document ↗</a>}

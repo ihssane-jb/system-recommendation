@@ -80,7 +80,7 @@ Scénario de validation : connexion admin → créer un cours → choisir MP4/PD
 - Les administrateurs gèrent tous les contenus du pilote, les apprenants ont accès à tous les cours actifs. Pas encore d’inscription à des cours particuliers.
 - Un fichier publié ne se remplace pas : créer une nouvelle ressource permet de préserver la signification des événements historiques.
 - La file d’événements navigateur reste en mémoire ; fermeture d’onglet et coupure prolongée peuvent perdre des événements.
-- Les jetons d’authentification restent en mémoire ; rechargement = reconnexion. HTTPS, protection anti-bruteforce, gestion des comptes et politique de données restent nécessaires pour une exposition publique.
+- Le jeton d’authentification est conservé dans l’onglet (sessionStorage) : il survit au rechargement, pas à la fermeture de l’onglet, et expire après 8 heures. HTTPS, protection anti-bruteforce, gestion des comptes et politique de données restent nécessaires pour une exposition publique.
 - Pas encore de suivi d’impressions/clics de recommandation ni d’évaluation expérimentale. Le tableau de bord, l’export et la rétention/suppression sont disponibles en [version 0.3](ANALYTICS.md).
 - Les vidéos sont servies telles quelles : utiliser un MP4 compatible avec le navigateur. Pas encore de transcodage, de sous-titres importables ou de reprise automatique d’un upload interrompu.
 
